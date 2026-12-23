@@ -203,26 +203,27 @@ function send(tabId, method, params, timeoutMs = CDP_TIMEOUT_MS) {
   });
 }
 
+function resolveIconPaths(paths) {
+  const out = {};
+  for (const [size, path] of Object.entries(paths)) {
+    out[size] = typeof chrome.runtime.getURL === 'function' ? chrome.runtime.getURL(path) : path;
+  }
+  return out;
+}
+
 function setActionState(tabId, active) {
   if (!chrome.action) return;
-  const path = active ? ACTIVE_ICON_PATHS : INACTIVE_ICON_PATHS;
+  const path = resolveIconPaths(active ? ACTIVE_ICON_PATHS : INACTIVE_ICON_PATHS);
   try {
     chrome.action.setIcon({ tabId, path }, () => {
-      void chrome.runtime.lastError;
+      const err = chrome.runtime.lastError;
+      if (err) console.warn(LOG_PREFIX, 'setIcon failed:', err.message);
     });
     chrome.action.setTitle({ tabId, title: active ? ACTIVE_TITLE : INACTIVE_TITLE }, () => {
       void chrome.runtime.lastError;
     });
-    chrome.action.setBadgeText({ tabId, text: active ? 'ON' : '' }, () => {
-      void chrome.runtime.lastError;
-    });
-    if (active) {
-      chrome.action.setBadgeBackgroundColor({ tabId, color: '#15803d' }, () => {
-        void chrome.runtime.lastError;
-      });
-    }
   } catch (e) {
-    void e;
+    console.warn(LOG_PREFIX, 'setActionState failed:', e);
   }
 }
 

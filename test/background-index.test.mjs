@@ -26,6 +26,9 @@ test('background 入口生命周期与资源详情不产生隐式 fetch', async 
     },
     runtime: {
       lastError: null,
+      getURL(p) {
+        return 'chrome-extension://netmorph/' + p;
+      },
       onInstalled: { addListener() {} },
       onStartup: { addListener() {} },
       onMessage: {
@@ -112,16 +115,16 @@ test('background 入口生命周期与资源详情不产生隐式 fetch', async 
   assert.ok(calls.includes('Fetch.disable'));
   const activeIcon = actionCalls.find((c) => c.type === 'icon' && c.tabId === 8);
   assert.ok(activeIcon);
-  assert.equal(activeIcon.path[16], 'icons/active/icon16.png');
-  assert.equal(actionCalls.find((c) => c.type === 'badge' && c.tabId === 8).text, 'ON');
+  assert.equal(activeIcon.path[16], 'chrome-extension://netmorph/icons/active/icon16.png');
+  assert.equal(actionCalls.some((c) => c.type === 'badge' && c.tabId === 8), false);
 
   actionCalls.length = 0;
   const detach = await sendMessage({ type: 'detach', tabId: 8 });
   assert.equal(detach.ok, true);
   const inactiveIcon = actionCalls.find((c) => c.type === 'icon' && c.tabId === 8);
   assert.ok(inactiveIcon);
-  assert.equal(inactiveIcon.path[16], 'icons/icon16.png');
-  assert.equal(actionCalls.find((c) => c.type === 'badge' && c.tabId === 8).text, '');
+  assert.equal(inactiveIcon.path[16], 'chrome-extension://netmorph/icons/icon16.png');
+  assert.equal(actionCalls.some((c) => c.type === 'badge' && c.tabId === 8), false);
 
   failures.set('Network.enable', 'network failed');
   const beforeDetach = detachCount;
