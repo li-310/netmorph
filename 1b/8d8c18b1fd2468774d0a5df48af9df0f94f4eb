@@ -1,0 +1,18 @@
+README.md
+  h_2d4b6f057d48b3 6
+src/background/index.js
+  h_2d4b6f057d48b3 206-213,216,219-220,226
+test/background-index.test.mjs
+  h_2d4b6f057d48b3 29-31,118-119,126-127
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.6",
+  "base_commit_sha": "1b8d8c18b1fd2468774d0a5df48af9df0f94f4eb",
+  "prompts": {},
+  "humans": {
+    "h_2d4b6f057d48b3": {
+      "author": "lysm <13661751392@163.com>"
+    }
+  }
+}
