@@ -1,0 +1,207 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="utf-8" />
+    <title>Network Rewriter - 资源与规则配置</title>
+    <link rel="stylesheet" href="../styles/common.css" />
+    <link rel="stylesheet" href="options.css" />
+  </head>
+  <body>
+    <header class="page-header">
+      <h1>Network Rewriter</h1>
+      <p class="muted">
+        选择目标标签页并开启拦截后，可从页面加载的资源中直接选择资源创建改写规则；规则修改会实时同步到已开启拦截的标签页。
+      </p>
+    </header>
+
+    <main>
+      <!-- 页面资源 -->
+      <section class="card panel">
+        <div class="panel-head">
+          <div class="row gap">
+            <h2>页面资源</h2>
+            <span id="resCount" class="muted"></span>
+          </div>
+          <div class="row gap">
+            <label class="inline">
+              目标标签页
+              <select id="tabSelect"></select>
+            </label>
+            <button id="attachBtn" class="primary">开启拦截</button>
+          </div>
+        </div>
+
+        <div class="res-controls">
+          <input id="resSearch" type="text" placeholder="搜索 URL / 文件名" />
+          <select id="resTypeFilter">
+            <option value="">全部类型</option>
+            <option value="XHR">XHR</option>
+            <option value="Fetch">Fetch</option>
+            <option value="Document">Document</option>
+            <option value="Script">Script</option>
+            <option value="Stylesheet">Stylesheet</option>
+            <option value="Image">Image</option>
+            <option value="Media">Media</option>
+            <option value="Font">Font</option>
+            <option value="Other">Other</option>
+          </select>
+          <button id="refreshRes">刷新</button>
+          <span id="resStatus" class="status-pill">未开启拦截</span>
+        </div>
+
+        <div class="res-table-wrap">
+          <table class="res-table">
+            <thead>
+              <tr>
+                <th class="col-method">方法</th>
+                <th class="col-status">状态</th>
+                <th class="col-type">类型</th>
+                <th>资源</th>
+                <th class="col-actions">操作</th>
+              </tr>
+            </thead>
+            <tbody id="resTbody"></tbody>
+          </table>
+          <p id="resHint" class="hint res-hint">选择目标标签页并开启拦截后，这里会列出页面加载的资源。</p>
+        </div>
+      </section>
+
+      <!-- 规则 -->
+      <section class="panel">
+        <div class="toolbar">
+          <h2>规则</h2>
+          <button id="addBtn" class="primary">＋ 新建规则</button>
+          <button id="exportBtn">导出 JSON</button>
+          <button id="importBtn">导入 JSON</button>
+          <input type="file" id="importFile" accept="application/json,.json" hidden />
+          <span id="count" class="muted"></span>
+        </div>
+
+        <section id="editor" class="card editor hidden">
+          <h2 id="editorTitle">新建规则</h2>
+          <p id="editorNotice" class="error hidden"></p>
+          <div class="grid">
+            <label>规则名称
+              <input id="f-name" placeholder="例如：把接口返回的用户名改掉" />
+            </label>
+            <label class="inline">
+              <input type="checkbox" id="f-enabled" checked />
+              启用
+            </label>
+
+            <label class="full">URL 匹配（对完整 URL 做通配符匹配：* 匹配任意字符，? 匹配单个字符；以 regex: 开头则按正则匹配）
+              <input id="f-urlPattern" placeholder="*://api.example.com/user/*" />
+            </label>
+
+            <label>请求方法
+              <select id="f-method">
+                <option value="">任意</option>
+                <option value="GET">GET</option>
+                <option value="POST">POST</option>
+                <option value="PUT">PUT</option>
+                <option value="PATCH">PATCH</option>
+                <option value="DELETE">DELETE</option>
+                <option value="HEAD">HEAD</option>
+                <option value="OPTIONS">OPTIONS</option>
+              </select>
+            </label>
+
+            <label>资源类型（按住 ⌘/Ctrl 可多选，不选 = 全部）
+              <select id="f-resourceTypes" multiple size="6">
+                <option value="XHR">XHR</option>
+                <option value="Fetch">Fetch</option>
+                <option value="Document">Document</option>
+                <option value="Script">Script</option>
+                <option value="Stylesheet">Stylesheet</option>
+                <option value="Image">Image</option>
+                <option value="Media">Media</option>
+                <option value="Font">Font</option>
+                <option value="Other">Other</option>
+              </select>
+            </label>
+
+            <label class="full">动作
+              <select id="f-actionType">
+                <option value="rewriteBody">重写响应体（正则/文本替换）</option>
+                <option value="mockResponse">Mock 响应（直接返回指定内容）</option>
+                <option value="redirect">重定向到其它 URL</option>
+                <option value="modifyHeaders">修改请求/响应头</option>
+              </select>
+            </label>
+          </div>
+
+          <div id="action-rewriteBody" class="action-panel">
+            <div class="grid">
+              <label class="full">查找内容（留空 = 用“替换为”内容整体替换响应体）
+                <input id="rw-pattern" placeholder='例如："code":0 或 (?&lt;=id=)\d+' />
+              </label>
+              <label class="full">替换为
+                <textarea id="rw-replacement" rows="3" placeholder='例如："code":1 （正则模式支持 $1、$2 捕获组）'></textarea>
+              </label>
+              <label class="inline">
+                <input type="checkbox" id="rw-useRegex" checked />
+                正则表达式
+              </label>
+              <label>flags
+                <input id="rw-flags" value="g" placeholder="g" />
+              </label>
+            </div>
+            <p class="hint">默认按正则全局替换；关闭“正则表达式”则按普通文本替换。修改后会移除原响应中的 Content-Length / Content-Encoding。</p>
+          </div>
+
+          <div id="action-mockResponse" class="action-panel hidden">
+            <div class="grid">
+              <label>状态码
+                <input id="mk-status" type="number" min="100" max="999" value="200" />
+              </label>
+              <label>Content-Type
+                <input id="mk-contentType" value="application/json; charset=utf-8" />
+              </label>
+              <label class="full">响应体
+                <textarea id="mk-body" rows="5" placeholder='{"code":0,"data":[]}'></textarea>
+              </label>
+              <label class="full">附加响应头（每行一条 Name: Value）
+                <textarea id="mk-headers" rows="2" placeholder="Cache-Control: no-store"></textarea>
+              </label>
+              <label class="inline">
+                <input type="checkbox" id="mk-cors" checked />
+                自动添加 Access-Control-Allow-Origin: *
+              </label>
+            </div>
+            <p class="hint">命中后在请求阶段直接返回该内容，不再请求真实服务器。</p>
+          </div>
+
+          <div id="action-redirect" class="action-panel hidden">
+            <div class="grid">
+              <label class="full">重定向目标 URL（完整绝对地址）
+                <input id="rd-target" placeholder="https://cdn.example.com/app.new.js" />
+              </label>
+            </div>
+            <p class="hint">命中后请求会被改写为访问目标 URL；跨域重定向仍受浏览器 CORS 限制。</p>
+          </div>
+
+          <div id="action-modifyHeaders" class="action-panel hidden">
+            <div class="grid">
+              <label class="full">请求头修改（每行一条：Name: Value 表示设置/覆盖；-Name 表示删除）
+                <textarea id="hd-request" rows="3" placeholder="X-Debug: 1&#10;-User-Agent"></textarea>
+              </label>
+              <label class="full">响应头修改（同上语法）
+                <textarea id="hd-response" rows="3" placeholder="Access-Control-Allow-Origin: *&#10;-Content-Security-Policy"></textarea>
+              </label>
+            </div>
+            <p class="hint">请求头修改在请求阶段生效，响应头修改在响应阶段生效。</p>
+          </div>
+
+          <div class="editor-actions">
+            <button id="saveBtn" class="primary">保存规则</button>
+            <button id="cancelBtn">取消</button>
+          </div>
+        </section>
+
+        <div id="list" class="list"></div>
+      </section>
+    </main>
+
+    <script type="module" src="options.js"></script>
+  </body>
+</html>

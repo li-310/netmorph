@@ -1,0 +1,27 @@
+{
+  "manifest_version": 3,
+  "name": "NetMorph",
+  "version": "0.0.0",
+  "description": "拦截并重写页面网络资源：Mock 响应、重写响应体、重定向、修改请求/响应头",
+  "minimum_chrome_version": "110",
+  "permissions": ["debugger", "storage", "tabs"],
+  "icons": {
+    "16": "icons/icon16.png",
+    "32": "icons/icon32.png",
+    "48": "icons/icon48.png",
+    "128": "icons/icon128.png"
+  },
+  "action": {
+    "default_title": "NetMorph",
+    "default_popup": "popup/popup.html",
+    "default_icon": {
+      "16": "icons/icon16.png",
+      "32": "icons/icon32.png"
+    }
+  },
+  "background": {
+    "service_worker": "background/index.js",
+    "type": "module"
+  },
+  "options_page": "options/options.html"
+}

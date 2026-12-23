@@ -1,0 +1,44 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="utf-8" />
+    <title>NetMorph</title>
+    <link rel="stylesheet" href="../styles/common.css" />
+    <link rel="stylesheet" href="popup.css" />
+  </head>
+  <body>
+    <header class="pop-header">
+      <div class="logo">⇄</div>
+      <div class="pop-title">
+        <h1>NetMorph</h1>
+        <p class="muted" id="tabInfo">当前标签页</p>
+      </div>
+    </header>
+
+    <section class="card">
+      <div class="row space">
+        <span class="label">当前标签页拦截</span>
+        <label class="switch">
+          <input type="checkbox" id="toggle" />
+          <span class="slider"></span>
+        </label>
+      </div>
+      <p id="status" class="status">检测中…</p>
+      <p id="error" class="error hidden"></p>
+      <p class="hint">
+        开启后会附加 Chrome 调试器来拦截/改写网络响应，Chrome 顶部会显示“正在调试此浏览器”提示。关闭开关或关闭标签页后自动解除。
+      </p>
+    </section>
+
+    <section class="card">
+      <div class="row space">
+        <span class="label">规则</span>
+        <button id="openOptions" class="link">资源与规则配置 →</button>
+      </div>
+      <div id="ruleList" class="rule-list"></div>
+      <p id="emptyRules" class="hint hidden">暂无规则，去「资源与规则配置」从页面资源中创建一条。</p>
+    </section>
+
+    <script type="module" src="popup.js"></script>
+  </body>
+</html>
