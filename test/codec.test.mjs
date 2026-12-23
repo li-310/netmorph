@@ -25,6 +25,7 @@ test('applyBodyRewrite 支持整体替换、普通替换、正则捕获组', () 
   );
   assert.equal(applyBodyRewrite('a-a', { pattern: 'a', replacement: 'b', useRegex: false }), 'b-b');
   assert.equal(applyBodyRewrite('a-a', { pattern: 'a', replacement: 'b', useRegex: false, replaceAll: false }), 'b-a');
+  assert.equal(applyBodyRewrite('a-a', { pattern: 'a', replacement: '$&-$$', useRegex: false, replaceAll: false }), '$&-$$-a');
   assert.equal(applyBodyRewrite('anything', { pattern: '', replacement: 'replaced' }), 'replaced');
   assert.equal(applyBodyRewrite('keep', { pattern: '[', replacement: 'x', useRegex: true, flags: 'g' }), 'keep');
 });
@@ -52,6 +53,8 @@ test('stripBodyHeaders 移除与响应体相关的头', () => {
     { name: 'Content-Length', value: '10' },
     { name: 'content-encoding', value: 'gzip' },
     { name: 'Transfer-Encoding', value: 'chunked' },
+    { name: 'ETag', value: '"abc"' },
+    { name: 'Content-Range', value: 'bytes 0-9/20' },
     { name: 'X-Keep', value: '1' },
   ]);
   assert.deepEqual(out, [
@@ -82,4 +85,6 @@ test('findContentType 与 isTextualContentType', () => {
   assert.equal(isTextualContentType('text/javascript'), true);
   assert.equal(isTextualContentType('image/png'), false);
   assert.equal(isTextualContentType(''), false);
+  assert.equal(isTextualContentType('application/octet-stream'), false);
+  assert.equal(isTextualContentType('application/problem+json'), true);
 });

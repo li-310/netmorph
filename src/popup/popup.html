@@ -17,14 +17,14 @@
 
     <section class="card">
       <div class="row space">
-        <span class="label">当前标签页拦截</span>
+        <span class="label" id="toggleLabel">当前标签页拦截</span>
         <label class="switch">
-          <input type="checkbox" id="toggle" />
-          <span class="slider"></span>
+          <input type="checkbox" id="toggle" aria-labelledby="toggleLabel" />
+          <span class="slider" aria-hidden="true"></span>
         </label>
       </div>
-      <p id="status" class="status">检测中…</p>
-      <p id="error" class="error hidden"></p>
+      <p id="status" class="status" role="status" aria-live="polite">检测中…</p>
+      <p id="error" class="error hidden" role="alert"></p>
       <p class="hint">
         开启后会附加 Chrome 调试器来拦截/改写网络响应，Chrome 顶部会显示“正在调试此浏览器”提示。关闭开关或关闭标签页后自动解除。
       </p>
@@ -32,7 +32,7 @@
 
     <section class="card">
       <div class="row space">
-        <span class="label">规则</span>
+        <span class="label">全局规则</span>
         <button id="openOptions" class="link">资源与规则配置 →</button>
       </div>
       <div id="ruleList" class="rule-list"></div>

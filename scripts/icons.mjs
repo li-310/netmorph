@@ -46,7 +46,9 @@ function encodePng(width, height, rgba) {
   return Buffer.concat([sig, chunk('IHDR', ihdr), chunk('IDAT', idat), chunk('IEND', Buffer.alloc(0))]);
 }
 
-const BG = [37, 99, 235];
+const ACTIVE_BG = [37, 99, 235];
+const INACTIVE_BG = [100, 116, 139];
+const ACTIVE_DOT = [34, 197, 94];
 
 function insideRoundedRect(x, y, r) {
   if (x < 0 || x > 1 || y < 0 || y > 1) return false;
@@ -69,30 +71,44 @@ function insideArrow(x, y) {
   return false;
 }
 
-export function renderIconPng(size) {
+function insideStatusDot(x, y) {
+  const dx = x - 0.78;
+  const dy = y - 0.78;
+  return dx * dx + dy * dy <= 0.15 * 0.15;
+}
+
+export function renderIconPng(size, active = true) {
   const rgba = new Uint8Array(size * size * 4);
   const SS = 3;
   const radius = 0.22;
+  const bg = active ? ACTIVE_BG : INACTIVE_BG;
+  const arrow = active ? [255, 255, 255] : [226, 232, 240];
   for (let py = 0; py < size; py++) {
     for (let px = 0; px < size; px++) {
       let inside = 0;
-      let white = 0;
+      let r = 0;
+      let g = 0;
+      let b = 0;
       for (let sy = 0; sy < SS; sy++) {
         for (let sx = 0; sx < SS; sx++) {
           const x = (px + (sx + 0.5) / SS) / size;
           const y = (py + (sy + 0.5) / SS) / size;
           if (!insideRoundedRect(x, y, radius)) continue;
           inside++;
-          if (insideArrow(x, y)) white++;
+          let c = bg;
+          if (active && insideStatusDot(x, y)) c = ACTIVE_DOT;
+          else if (insideArrow(x, y)) c = arrow;
+          r += c[0];
+          g += c[1];
+          b += c[2];
         }
       }
       const total = SS * SS;
       const idx = (py * size + px) * 4;
       if (inside === 0) continue;
-      const wf = white / inside;
-      rgba[idx] = Math.round(BG[0] * (1 - wf) + 255 * wf);
-      rgba[idx + 1] = Math.round(BG[1] * (1 - wf) + 255 * wf);
-      rgba[idx + 2] = Math.round(BG[2] * (1 - wf) + 255 * wf);
+      rgba[idx] = Math.round(r / inside);
+      rgba[idx + 1] = Math.round(g / inside);
+      rgba[idx + 2] = Math.round(b / inside);
       rgba[idx + 3] = Math.round((inside / total) * 255);
     }
   }

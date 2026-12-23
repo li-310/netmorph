@@ -17,6 +17,8 @@ test('matchesUrl 支持通配符与正则', () => {
   assert.equal(matchesUrl('regex:^https://a\\.com/api/(user|order)', 'https://a.com/api/order/1'), true);
   assert.equal(matchesUrl('regex:[', 'https://a.com'), false);
   assert.equal(matchesUrl('*', 'https://anything'), true);
+  assert.equal(matchesUrl('exact:https://a.com/a?b=1', 'https://a.com/a?b=1'), true);
+  assert.equal(matchesUrl('exact:https://a.com/a?b=1', 'https://a.com/aXb=1'), false);
 });
 
 test('resourceTypeMatches 将 XHR 与 Fetch 视为等价', () => {
@@ -26,6 +28,7 @@ test('resourceTypeMatches 将 XHR 与 Fetch 视为等价', () => {
   assert.equal(resourceTypeMatches(['Script'], 'Script'), true);
   assert.equal(resourceTypeMatches([], 'Image'), true);
   assert.equal(resourceTypeMatches(['Script'], ''), false);
+  assert.equal(resourceTypeMatches(['Other'], 'Ping'), true);
 });
 
 test('ruleMatches 综合校验 enabled/method/url/type', () => {
@@ -38,6 +41,7 @@ test('ruleMatches 综合校验 enabled/method/url/type', () => {
   assert.equal(ruleMatches(rule, { url: 'https://x.com/api/1', method: 'POST', resourceType: 'XHR' }), false);
   assert.equal(ruleMatches(rule, { url: 'https://x.com/api/1', method: 'GET', resourceType: 'Script' }), false);
   assert.equal(ruleMatches({ ...rule, enabled: false }, { url: 'https://x.com/api/1', method: 'GET' }), false);
+  assert.equal(ruleMatches({ ...rule, match: { ...rule.match, method: 123 } }, { url: 'https://x.com/api/1', method: 'GET', resourceType: 'XHR' }), true);
 });
 
 test('ruleStages 按动作类型返回拦截阶段', () => {
@@ -61,6 +65,7 @@ test('ruleStages 按动作类型返回拦截阶段', () => {
 test('cdpUrlPattern 将无法直接转换的模式退化为 *', () => {
   assert.equal(cdpUrlPattern('*://*.a.com/*'), '*://*.a.com/*');
   assert.equal(cdpUrlPattern('regex:^https://a'), '*');
+  assert.equal(cdpUrlPattern('exact:https://a.com/x'), '*');
   assert.equal(cdpUrlPattern('*.a.com/*'), '*');
   assert.equal(cdpUrlPattern(''), '*');
 });

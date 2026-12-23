@@ -238,3 +238,190 @@ test('响应阶段 modifyHeaders 修改响应头并通过 continueResponse 继�
     )
   );
 });
+
+test('XHR/Fetch 二进制响应不做 UTF-8 往返并继续原始响应', async () => {
+  const bytes = Buffer.from([0x89, 0x50, 0x4e, 0x47, 0xff, 0xfe]).toString('base64');
+  const { calls, ctx } = makeCtx({
+    'Fetch.getResponseBody': () => ({ body: bytes, base64Encoded: true }),
+  });
+  await handlePaused(
+    7,
+    responseParams({
+      resourceType: 'XHR',
+      responseHeaders: [{ name: 'Content-Type', value: 'application/octet-stream' }],
+    }),
+    [rewriteRule()],
+    ctx
+  );
+  assert.equal(calls.some((c) => c.method === 'Fetch.fulfillRequest'), false);
+  assert.ok(calls.some((c) => c.method === 'Fetch.continueResponse'));
+});
+
+test('缺少 Content-Type 的 XHR 非法 UTF-8 响应跳过重写', async () => {
+  const bytes = Buffer.from([0xff, 0xfe, 0x00]).toString('base64');
+  const { calls, ctx } = makeCtx({
+    'Fetch.getResponseBody': () => ({ body: bytes, base64Encoded: true }),
+  });
+  await handlePaused(
+    7,
+    responseParams({ resourceType: 'XHR', responseHeaders: [] }),
+    [rewriteRule()],
+    ctx
+  );
+  assert.equal(calls.some((c) => c.method === 'Fetch.fulfillRequest'), false);
+  assert.ok(calls.some((c) => c.method === 'Fetch.continueResponse'));
+});
+
+test('非 UTF-8 charset 响应跳过重写', async () => {
+  const bytes = Buffer.from([0xff, 0xfe]).toString('base64');
+  const { calls, ctx } = makeCtx({
+    'Fetch.getResponseBody': () => ({ body: bytes, base64Encoded: true }),
+  });
+  await handlePaused(
+    7,
+    responseParams({ responseHeaders: [{ name: 'Content-Type', value: 'text/plain; charset=gbk' }] }),
+    [rewriteRule()],
+    ctx
+  );
+  assert.equal(calls.some((c) => c.method === 'Fetch.fulfillRequest'), false);
+  assert.ok(calls.some((c) => c.method === 'Fetch.continueResponse'));
+});
+
+test('SSE/EventSource 响应跳过完整 Body 读取与重写', async () => {
+  const { calls, ctx } = makeCtx({
+    'Fetch.getResponseBody': () => ({ body: 'data: guest\n\n', base64Encoded: false }),
+  });
+  await handlePaused(
+    7,
+    responseParams({
+      resourceType: 'EventSource',
+      responseHeaders: [{ name: 'Content-Type', value: 'text/event-stream' }],
+    }),
+    [rewriteRule()],
+    ctx
+  );
+  assert.equal(calls.some((c) => c.method === 'Fetch.getResponseBody'), false);
+  assert.ok(calls.some((c) => c.method === 'Fetch.continueResponse'));
+});
+
+test('超过 Body 大小上限时跳过重写', async () => {
+  const { calls, ctx } = makeCtx();
+  await handlePaused(
+    7,
+    responseParams({
+      responseHeaders: [
+        { name: 'Content-Type', value: 'application/json' },
+        { name: 'Content-Length', value: String(6 * 1024 * 1024) },
+      ],
+    }),
+    [rewriteRule()],
+    ctx
+  );
+  assert.equal(calls.some((c) => c.method === 'Fetch.getResponseBody'), false);
+  assert.ok(calls.some((c) => c.method === 'Fetch.continueResponse'));
+});
+
+test('异常规则不会抛出或遗留 paused 请求', async () => {
+  const badRule = {
+    enabled: true,
+    match: { urlPattern: URL, method: 123 },
+    action: { type: 'rewriteBody', pattern: '[', replacement: 'x', useRegex: true },
+  };
+  const { calls, ctx } = makeCtx();
+  await handlePaused(7, reqParams(), [badRule], ctx);
+  assert.ok(calls.length >= 1);
+  assert.ok(calls.some((c) => c.method === 'Fetch.continueRequest'));
+});
+
+test('continueResponse 失败且带响应头修改时记录告警并回退', async () => {
+  const logs = [];
+  const { calls, ctx } = makeCtx({
+    'Fetch.continueResponse': () => {
+      throw new Error('method not found');
+    },
+  });
+  ctx.log = { warn: (...args) => logs.push(args) };
+  const rule = {
+    enabled: true,
+    match: { urlPattern: URL },
+    action: {
+      type: 'modifyHeaders',
+      requestHeaders: [],
+      responseHeaders: [{ op: 'set', name: 'X-Test', value: '1' }],
+    },
+  };
+  await handlePaused(7, responseParams(), [rule], ctx);
+  assert.ok(calls.some((c) => c.method === 'Fetch.continueRequest'));
+  assert.ok(logs.some((args) => args.join(' ').includes('response header modifications')));
+});
+
+test('getResponseBody 失败时仍应用已计算出的响应头修改', async () => {
+  const { calls, ctx } = makeCtx({
+    'Fetch.getResponseBody': () => {
+      throw new Error('no body');
+    },
+  });
+  const rule = {
+    enabled: true,
+    match: { urlPattern: URL },
+    action: {
+      type: 'modifyHeaders',
+      requestHeaders: [],
+      responseHeaders: [{ op: 'set', name: 'X-Test', value: '1' }],
+    },
+  };
+  await handlePaused(7, responseParams(), [rewriteRule(), rule], ctx);
+  const continued = calls.find((c) => c.method === 'Fetch.continueResponse');
+  assert.ok(continued);
+  assert.ok(continued.params.responseHeaders.some((h) => h.name === 'X-Test' && h.value === '1'));
+});
+
+test('continueRequest/continueResponse 均失败时使用 failRequest 释放请求', async () => {
+  const { calls, ctx } = makeCtx({
+    'Fetch.continueResponse': () => {
+      throw new Error('continueResponse failed');
+    },
+    'Fetch.continueRequest': () => {
+      throw new Error('continueRequest failed');
+    },
+  });
+  await handlePaused(7, responseParams({ responseStatusCode: 304 }), [rewriteRule()], ctx);
+  assert.ok(calls.some((c) => c.method === 'Fetch.failRequest'));
+});
+
+test('Mock CORS 在带 Origin 时回显来源并允许凭据', async () => {
+  const { calls, ctx } = makeCtx();
+  await handlePaused(
+    7,
+    reqParams({
+      request: {
+        url: URL,
+        method: 'GET',
+        headers: {
+          Origin: 'https://a.com',
+          'Access-Control-Request-Headers': 'X-Token',
+          'Access-Control-Request-Method': 'POST',
+        },
+      },
+    }),
+    [mockRule()],
+    ctx
+  );
+  const headers = calls[0].params.responseHeaders;
+  const find = (name) => headers.find((h) => h.name.toLowerCase() === name);
+  assert.equal(find('access-control-allow-origin').value, 'https://a.com');
+  assert.equal(find('access-control-allow-credentials').value, 'true');
+  assert.equal(find('access-control-allow-headers').value, 'X-Token');
+  assert.equal(find('access-control-allow-methods').value, 'POST');
+});
+
+test('getResponseBody 超时后释放 paused 请求', async () => {
+  const { calls, ctx } = makeCtx({
+    'Fetch.getResponseBody': () => new Promise(() => {}),
+  });
+  ctx.timeoutMs = 15;
+  const start = Date.now();
+  await handlePaused(7, responseParams(), [rewriteRule()], ctx);
+  assert.ok(Date.now() - start < 1000);
+  assert.ok(calls.some((c) => c.method === 'Fetch.continueResponse'));
+});

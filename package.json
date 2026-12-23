@@ -1,6 +1,6 @@
 {
   "name": "netmorph",
-  "version": "1.0.0",
+  "version": "1.4.0",
   "private": true,
   "type": "module",
   "description": "NetMorph — Chrome MV3 extension for intercepting and rewriting page network resources",
@@ -8,11 +8,11 @@
     "build": "node scripts/build.mjs",
     "watch": "node scripts/build.mjs --watch",
     "lint": "node scripts/lint.mjs",
-    "test": "node --test test/*.test.mjs",
-    "check": "npm run lint && npm test",
+    "test": "node --test",
+    "check": "npm run lint && npm test && npm run build",
     "package": "node scripts/package.mjs"
   },
   "engines": {
-    "node": ">=18"
+    "node": ">=20"
   }
 }

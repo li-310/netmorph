@@ -2,25 +2,46 @@
 <html lang="zh-CN">
   <head>
     <meta charset="utf-8" />
-    <title>Network Rewriter - 资源与规则配置</title>
+    <title>NetMorph - 资源与规则配置</title>
     <link rel="stylesheet" href="../styles/common.css" />
     <link rel="stylesheet" href="options.css" />
   </head>
   <body>
     <header class="page-header">
-      <h1>Network Rewriter</h1>
+      <h1>NetMorph</h1>
       <p class="muted">
         选择目标标签页并开启拦截后，可从页面加载的资源中直接选择资源创建改写规则；规则修改会实时同步到已开启拦截的标签页。
       </p>
     </header>
 
-    <main>
+    <main class="app-shell">
+      <aside class="card app-sidebar" aria-label="配置导航">
+        <p class="menu-caption">功能菜单</p>
+        <nav class="main-menu" aria-label="主菜单">
+          <button type="button" id="menuResources" class="main-menu-item active" aria-current="page" aria-controls="resourcesView">
+            <span class="menu-icon" aria-hidden="true">资</span>
+            <span class="menu-text">
+              <strong>页面资源</strong>
+              <small>标签页与资源列表</small>
+            </span>
+          </button>
+          <button type="button" id="menuRules" class="main-menu-item" aria-controls="rulesView">
+            <span class="menu-icon" aria-hidden="true">规</span>
+            <span class="menu-text">
+              <strong>规则管理</strong>
+              <small>规则配置与列表</small>
+            </span>
+          </button>
+        </nav>
+      </aside>
+
+      <div class="content-area">
       <!-- 页面资源 -->
-      <section class="card panel">
+      <section id="resourcesView" class="card panel resources-panel view-panel" aria-labelledby="resourcesHeading">
         <div class="panel-head">
           <div class="row gap">
-            <h2>页面资源</h2>
-            <span id="resCount" class="muted"></span>
+            <h2 id="resourcesHeading">页面资源</h2>
+            <span id="resCount" class="muted" role="status" aria-live="polite"></span>
           </div>
           <div class="row gap">
             <label class="inline">
@@ -32,8 +53,8 @@
         </div>
 
         <div class="res-controls">
-          <input id="resSearch" type="text" placeholder="搜索 URL / 文件名" />
-          <select id="resTypeFilter">
+          <input id="resSearch" type="text" placeholder="搜索 URL / 文件名" aria-label="搜索页面资源" />
+          <select id="resTypeFilter" aria-label="按资源类型筛选">
             <option value="">全部类型</option>
             <option value="XHR">XHR</option>
             <option value="Fetch">Fetch</option>
@@ -43,11 +64,15 @@
             <option value="Image">Image</option>
             <option value="Media">Media</option>
             <option value="Font">Font</option>
+            <option value="EventSource">EventSource</option>
+            <option value="Manifest">Manifest</option>
             <option value="Other">Other</option>
           </select>
           <button id="refreshRes">刷新</button>
-          <span id="resStatus" class="status-pill">未开启拦截</span>
+          <span id="resStatus" class="status-pill" role="status" aria-live="polite">未开启拦截</span>
         </div>
+
+        <p id="resError" class="error hidden" role="alert"></p>
 
         <div class="res-table-wrap">
           <table class="res-table">
@@ -67,19 +92,32 @@
       </section>
 
       <!-- 规则 -->
-      <section class="panel">
-        <div class="toolbar">
-          <h2>规则</h2>
-          <button id="addBtn" class="primary">＋ 新建规则</button>
-          <button id="exportBtn">导出 JSON</button>
-          <button id="importBtn">导入 JSON</button>
-          <input type="file" id="importFile" accept="application/json,.json" hidden />
-          <span id="count" class="muted"></span>
+      <section id="rulesView" class="card rules-workspace view-panel hidden" aria-labelledby="rulesHeading">
+        <div class="rules-header">
+          <div class="toolbar">
+            <h2 id="rulesHeading">规则管理</h2>
+            <button id="addBtn" class="primary">＋ 新建规则</button>
+            <button id="exportBtn">导出 JSON</button>
+            <button id="importBtn">导入 JSON</button>
+            <input type="file" id="importFile" accept="application/json,.json" hidden />
+            <span id="count" class="muted" role="status" aria-live="polite"></span>
+          </div>
+          <p class="hint">规则为全局规则，会同步到所有已开启拦截的标签页；导出的 JSON 会包含完整 URL 与 Mock 响应内容，请注意敏感信息。</p>
         </div>
 
-        <section id="editor" class="card editor hidden">
+        <div class="rule-tabs" role="tablist" aria-label="规则视图">
+          <button type="button" id="tabEditor" class="rule-tab active" role="tab" aria-selected="true" aria-controls="rulesEditorPane" tabindex="0">规则配置</button>
+          <button type="button" id="tabList" class="rule-tab" role="tab" aria-selected="false" aria-controls="rulesListPane" tabindex="-1">规则列表</button>
+        </div>
+
+        <div id="rulesEditorPane" class="rules-pane" role="tabpanel" aria-labelledby="tabEditor">
+          <div id="editorEmpty" class="empty editor-empty">
+            <h3>配置一条网络规则</h3>
+            <p>从左侧页面资源选择「重写 / Mock / 重定向 / 改头」快速生成规则，或点击上方「新建规则」手动配置。</p>
+          </div>
+          <section id="editor" class="editor hidden" aria-labelledby="editorTitle">
           <h2 id="editorTitle">新建规则</h2>
-          <p id="editorNotice" class="error hidden"></p>
+          <p id="editorNotice" class="error hidden" role="status" aria-live="polite"></p>
           <div class="grid">
             <label>规则名称
               <input id="f-name" placeholder="例如：把接口返回的用户名改掉" />
@@ -89,7 +127,7 @@
               启用
             </label>
 
-            <label class="full">URL 匹配（对完整 URL 做通配符匹配：* 匹配任意字符，? 匹配单个字符；以 regex: 开头则按正则匹配）
+            <label class="full">URL 匹配（对完整 URL 做通配符匹配：* 匹配任意字符，? 匹配单个字符；以 regex: 开头按正则匹配，以 exact: 开头按完整字面 URL 匹配）
               <input id="f-urlPattern" placeholder="*://api.example.com/user/*" />
             </label>
 
@@ -116,6 +154,8 @@
                 <option value="Image">Image</option>
                 <option value="Media">Media</option>
                 <option value="Font">Font</option>
+                <option value="EventSource">EventSource</option>
+                <option value="Manifest">Manifest</option>
                 <option value="Other">Other</option>
               </select>
             </label>
@@ -146,20 +186,24 @@
                 <input id="rw-flags" value="g" placeholder="g" />
               </label>
             </div>
-            <p class="hint">默认按正则全局替换；关闭“正则表达式”则按普通文本替换。修改后会移除原响应中的 Content-Length / Content-Encoding。</p>
+            <p class="hint">默认按正则全局替换；关闭“正则表达式”则按普通文本替换。修改后会移除 Content-Length、Content-Encoding、ETag、Content-Range 等与响应体绑定的头。非 UTF-8、二进制、流式响应和超大响应会跳过重写。</p>
           </div>
 
           <div id="action-mockResponse" class="action-panel hidden">
             <div class="grid">
               <label>状态码
-                <input id="mk-status" type="number" min="100" max="999" value="200" />
+                <input id="mk-status" type="number" min="100" max="599" value="200" />
               </label>
               <label>Content-Type
                 <input id="mk-contentType" value="application/json; charset=utf-8" />
               </label>
-              <label class="full">响应体
-                <textarea id="mk-body" rows="5" placeholder='{"code":0,"data":[]}'></textarea>
-              </label>
+              <div class="field full">
+                <div class="field-head">
+                  <span class="field-label">响应体</span>
+                  <button type="button" id="mk-formatJson" title="格式化 JSON 响应体">格式化 JSON</button>
+                </div>
+                <textarea id="mk-body" rows="5" placeholder='{"code":0,"data":[]}' aria-label="Mock 响应体"></textarea>
+              </div>
               <label class="full">附加响应头（每行一条 Name: Value）
                 <textarea id="mk-headers" rows="2" placeholder="Cache-Control: no-store"></textarea>
               </label>
@@ -168,7 +212,7 @@
                 自动添加 Access-Control-Allow-Origin: *
               </label>
             </div>
-            <p class="hint">命中后在请求阶段直接返回该内容，不再请求真实服务器。</p>
+            <p class="hint">命中后在请求阶段直接返回该内容，不再请求真实服务器。JSON 响应体可从资源自动格式化，也可点击「格式化 JSON」整理当前内容。</p>
           </div>
 
           <div id="action-redirect" class="action-panel hidden">
@@ -196,10 +240,14 @@
             <button id="saveBtn" class="primary">保存规则</button>
             <button id="cancelBtn">取消</button>
           </div>
-        </section>
+          </section>
+        </div>
 
-        <div id="list" class="list"></div>
+        <div id="rulesListPane" class="rules-pane hidden" role="tabpanel" aria-labelledby="tabList">
+          <div id="list" class="list"></div>
+        </div>
       </section>
+      </div>
     </main>
 
     <script type="module" src="options.js"></script>

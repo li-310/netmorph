@@ -2,7 +2,7 @@
   --bg: #f4f6fb;
   --panel: #ffffff;
   --text: #1e293b;
-  --muted: #64748b;
+  --muted: #475569;
   --border: #e2e8f0;
   --primary: #2563eb;
   --primary-hover: #1d4ed8;
@@ -45,6 +45,14 @@ button {
 button:hover {
   border-color: #cbd5e1;
   background: #f8fafc;
+}
+
+button:focus-visible,
+input:focus-visible,
+select:focus-visible,
+textarea:focus-visible {
+  outline: 2px solid var(--primary);
+  outline-offset: 2px;
 }
 
 button.primary {
@@ -171,4 +179,13 @@ label.inline > input {
 .label {
   font-weight: 600;
   font-size: 13px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
 }
