@@ -1,0 +1,70 @@
+.editorconfig
+  h_2d4b6f057d48b3 1-12
+.gitignore
+  h_2d4b6f057d48b3 1-5
+CHANGELOG.md
+  h_2d4b6f057d48b3 1-11
+README.md
+  h_2d4b6f057d48b3 1-108
+package.json
+  h_2d4b6f057d48b3 1-18
+scripts/build.mjs
+  h_2d4b6f057d48b3 1-76
+scripts/icons.mjs
+  h_2d4b6f057d48b3 1-100
+scripts/lint.mjs
+  h_2d4b6f057d48b3 1-108
+scripts/package.mjs
+  h_2d4b6f057d48b3 1-24
+src/background/codec.js
+  h_2d4b6f057d48b3 1-98
+src/background/constants.js
+  h_2d4b6f057d48b3 1-25
+src/background/index.js
+  h_2d4b6f057d48b3 1-337
+src/background/interceptor.js
+  h_2d4b6f057d48b3 1-194
+src/background/matcher.js
+  h_2d4b6f057d48b3 1-97
+src/background/resources.js
+  h_2d4b6f057d48b3 1-149
+src/manifest.json
+  h_2d4b6f057d48b3 1-27
+src/options/options.css
+  h_2d4b6f057d48b3 1-370
+src/options/options.html
+  h_2d4b6f057d48b3 1-207
+src/options/options.js
+  h_2d4b6f057d48b3 1-713
+src/popup/popup.css
+  h_2d4b6f057d48b3 1-147
+src/popup/popup.html
+  h_2d4b6f057d48b3 1-44
+src/popup/popup.js
+  h_2d4b6f057d48b3 1-142
+src/styles/common.css
+  h_2d4b6f057d48b3 1-174
+src/ui/shared.js
+  h_2d4b6f057d48b3 1-53
+test/codec.test.mjs
+  h_2d4b6f057d48b3 1-85
+test/interceptor.test.mjs
+  h_2d4b6f057d48b3 1-240
+test/manifest.test.mjs
+  h_2d4b6f057d48b3 1-39
+test/matcher.test.mjs
+  h_2d4b6f057d48b3 1-93
+test/resources.test.mjs
+  h_2d4b6f057d48b3 1-105
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.6",
+  "base_commit_sha": "168e18524107b357328de1c5daa97f0861385585",
+  "prompts": {},
+  "humans": {
+    "h_2d4b6f057d48b3": {
+      "author": "lysm <13661751392@163.com>"
+    }
+  }
+}
